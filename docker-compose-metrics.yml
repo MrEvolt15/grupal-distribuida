@@ -1,0 +1,157 @@
+services:
+  dbserver:
+    image: postgres:17.7-alpine3.23
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: distribuida
+    volumes:
+      - "d:/db-distribuida:/var/lib/postgresql/data"
+    ports:
+      - 54321:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - distribuida-net
+  consul:
+    image: consul:1.15.4
+    command: |
+      agent -dev
+      -ui
+      -bind 0.0.0.0
+      -client 0.0.0.0
+    expose:
+      - 8500
+    ports:
+      - 8500:8500
+    networks:
+      - distribuida-net
+  proxy:
+    image: traefik:3.3.6
+    command: |
+      --api.insecure=true
+      --api.dashboard=true
+      --entryPoints.http.address=":80"
+      --providers.consulCatalog
+      --providers.consulCatalog.refreshInterval=5s
+      --providers.consulCatalog.exposedByDefault=false
+      --providers.consulCatalog.endpoint.address=consul:8500
+      --entryPoints.metrics.address=":8082"
+      --metrics.prometheus=true
+      --metrics.prometheus.entryPoint=metrics
+    ports:
+      - 8888:8080
+      - 80:80
+    depends_on:
+      - consul
+    networks:
+      - distribuida-net
+
+  authors:
+    image: joelespinosa/authors:latest
+    environment:
+      SERVER_PORT: "8080"
+      DB_URL: postgresql://dbserver:5432/distribuida
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      CONSUL_HOST: consul
+      CONSUL_PORT: "8500"
+    expose:
+      - 8080
+    depends_on:
+      - dbserver
+      - consul
+    networks:
+      - distribuida-net
+  books:
+    image: joelespinosa/books:latest
+    environment:
+      SERVER_PORT: "8080"
+      DB_URL: postgresql://dbserver:5432/distribuida
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      CONSUL_HOST: consul
+      CONSUL_PORT: "8500"
+    expose:
+      - 8080
+    depends_on:
+      - dbserver
+      - consul
+      - authors
+    networks:
+      - distribuida-net
+  customers:
+    image: joelespinosa/customers:latest
+    environment:
+      DATASOURCES_DEFAULT_URL: jdbc:postgresql://dbserver:5432/distribuida
+      DATASOURCES_DEFAULT_USERNAME: postgres
+      DATASOURCES_DEFAULT_PASSWORD: postgres
+      MICRONAUT_SERVER_PORT: "8080"
+      CONSUL_CLIENT_HOST: consul
+      CONSUL_CLIENT_PORT: "8500"
+    expose:
+      - 8080
+    depends_on:
+      - dbserver
+      - consul
+      - authors
+    networks:
+      - distribuida-net
+
+  vaadin:
+    image: josujosue/app-web-tg:latest
+    environment:
+      SERVER_PORT: "8005"
+      BOOKS_API_URL: http://books:8080/books
+      BOOK_DETAIL_API_URL: http://books:8080/books/{isbn}
+    ports:
+      - "8082:8005"
+    expose:
+      - 8082
+    depends_on:
+      - books
+    networks:
+      - distribuida-net
+
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./configs:/etc/prometheus
+    ports:
+      - "9090:9090"
+    expose:
+      - 9090
+    networks:
+      - distribuida-net
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports:
+      - "3000:3000"
+    expose:
+      - 3000
+    depends_on:
+      - prometheus
+    networks:
+      - distribuida-net
+
+  postgresql-exporter:
+    image: prometheuscommunity/postgres-exporter
+    environment:
+      DATA_SOURCE_URI: "dbserver:5432/distribuida?sslmode=disable"
+      DATA_SOURCE_USER: postgres
+      DATA_SOURCE_PASS: postgres
+    expose:
+      - 9187
+    depends_on:
+      - dbserver
+    networks:
+      - distribuida-net
+
+networks:
+  distribuida-net:
+    driver: bridge

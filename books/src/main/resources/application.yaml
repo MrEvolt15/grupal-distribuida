@@ -1,0 +1,27 @@
+server:
+  port: 8070
+  host: 0.0.0.0
+app:
+  greeting: "Hello"
+  authors-url: "http://localhost:8080"
+  customers-url: "http://localhost:8090"
+consul:
+  enabled: true
+  host: "127.0.0.1"
+  port: 8500
+db:
+  source: jdbc
+  connection:
+    url: jdbc:postgresql://localhost:5432/books
+    username: postgres
+    password: BioEvolt#4e
+    initializationFailTimeout: -1
+    connectionTimeout: 2000
+  health-check:
+    type: "query"
+    statementName: "health-check"
+  statements:
+    health-check: "SELECT 1"
+    select-all-books: "SELECT b.isbn, b.title, b.price, i.sold, i.supplied FROM books b LEFT JOIN inventory i ON b.isbn = i.book_isbn"
+    select-book-by-isbn: "SELECT b.isbn, b.title, b.price, i.sold, i.supplied FROM books b LEFT JOIN inventory i ON b.isbn = i.book_isbn WHERE b.isbn = :isbn"
+

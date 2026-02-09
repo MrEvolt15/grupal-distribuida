@@ -1,0 +1,6 @@
+applicationType: default
+defaultPackage: com.distribuida
+testFramework: junit
+sourceLanguage: java
+buildTool: gradle_kotlin
+features: [annotation-api, app-name, gradle, hibernate-jpa, http-client-test, http-server-jdk, java, java-application, jdbc-hikari, json-schema, json-schema-validation, junit, logback, micronaut-aot, micronaut-build, micronaut-http-validation, postgres, properties, readme, serialization-jackson, shade, static-resources, test-resources]

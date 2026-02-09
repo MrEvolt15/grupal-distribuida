@@ -1,0 +1,18 @@
+# Usamos la imagen base de OpenJDK 17
+FROM eclipse-temurin:17-jdk-alpine
+
+# Definimos variables de ambiente por defecto (puedes sobrescribirlas en Docker)
+ENV BOOKS_API_URL=http://host.docker.internal:8080/books
+ENV BOOK_DETAIL_API_URL=http://host.docker.internal:8080/books/{isbn}
+
+# Directorio de la app dentro del contenedor
+WORKDIR /app
+
+# Copiamos el jar generado por Gradle/Maven
+COPY build/libs/*.jar app.jar
+
+# Exponemos el puerto donde corre Vaadin (por defecto 8080)
+EXPOSE 8080
+
+# Comando para correr la app
+ENTRYPOINT ["java","-jar","app.jar"]

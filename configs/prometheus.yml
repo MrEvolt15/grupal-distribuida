@@ -1,0 +1,45 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'distribuida'
+    environment: 'local'
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'traefik'
+    static_configs:
+      - targets: ['proxy:8082']
+
+  - job_name: 'authors-service'
+    metrics_path: '/observe/metrics'
+    static_configs:
+      - targets: ['authors:8080']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'authors'
+
+  - job_name: 'books-service'
+    metrics_path: '/observe/metrics'
+    static_configs:
+      - targets: ['books:8080']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'books'
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgresql-exporter:9187']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'postgres-db'
+
+  - job_name: 'consul'
+    static_configs:
+      - targets: ['consul:8500']
